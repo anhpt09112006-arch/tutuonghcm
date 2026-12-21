@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Hành trình tham quan khu di tích Chủ tịch Hồ Chí Minh</title>
+<meta name="claude:search" content="Game pixel tham quan khu di tích Chủ tịch Hồ Chí Minh ở Ba Đình, Hà Nội. Người chơi đi tự do đến 7 điểm như Lăng, Phủ Chủ tịch, nhà sàn, Chùa Một Cột và trả lời 2 câu hỏi mỗi điểm. Phong cách pixel art 2D, giống game nhập vai cổ điển.">
+<style>
+body{margin:0;background:#1d2b22;color:#fff;font-family:Arial,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+#w{position:relative;width:100%;max-width:900px}
+canvas{width:100%;display:block;image-rendering:pixelated;touch-action:none}
+#m{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
+#b{background:#fff8e1;color:#222;border-radius:10px;padding:14px 20px;max-width:600px;width:88%;max-height:94%;overflow:auto;box-shadow:0 6px 24px #0008;font-size:15px;line-height:1.45}
+#b h2{color:#b71c1c;margin:4px 0 8px;text-align:center;font-size:19px}
+#b canvas{width:auto;margin:0 auto 8px}
+button{font:bold 15px Arial;border:2px solid #b71c1c;border-radius:8px;padding:9px 14px;margin:4px 0;background:#fff;cursor:pointer}
+button.o{display:block;width:100%;text-align:left;background:#fffdf5}
+button.r{background:#d32f2f;color:#fff;display:block;margin:10px auto 2px}
+#ctl{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:900px;padding:8px 14px;box-sizing:border-box;user-select:none;-webkit-user-select:none}
+#pad{display:grid;grid-template:repeat(2,52px)/repeat(3,52px);gap:5px}
+#pad button,#act{background:#8e1b1b;color:#fff;border-color:#f2c94c;margin:0;padding:0;touch-action:none}
+#act{width:120px;height:60px}
+p{margin:6px 0;font-size:13px;color:#cfd8dc;text-align:center}
+</style></head><body>
+<div id="w"><canvas id="c"></canvas><div id="m"><div id="b"></div></div></div>
+<div id="ctl"><div id="pad">
+<span></span><button data-k="up">▲</button><span></span>
+<button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button></div>
+<button id="act">THAM QUAN</button></div>
+<p>Máy tính: phím mũi tên / WASD để đi, SPACE để tham quan, R chơi lại. Điện thoại: dùng các nút phía trên.</p>
+<script>
+const S=3,LW=300,LH=212,W=900,H=636,HUD=36,BOT=36,POINTS=10;
+const cv=document.getElementById('c');cv.width=W;cv.height=H;
+const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+let seed=2026;
+const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const ri=(a,b)=>a+Math.floor(rnd()*(b-a));
+const mk=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');f((a,b,cw,ch,col)=>{x.fillStyle=col;x.fillRect(a,b,cw,ch)},x);return c};
+const el=(r,cx,cy,rx,ry,col)=>{for(let y=Math.ceil(cy-ry);y<=cy+ry;y++){const d=(y-cy)/ry,dx=rx*Math.sqrt(Math.max(0,1-d*d));r(Math.round(cx-dx),y,Math.round(2*dx)+1,1,col)}};
+const outl=(c,col)=>{const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data;return mk(w+2,h+2,(r,x)=>{for(let y=0;y<h;y++)for(let i=0;i<w;i++)if(d[(y*w+i)*4+3])for(const[a,b]of[[-1,0],[1,0],[0,-1],[0,1]])r(i+1+a,y+1+b,1,1,col);x.drawImage(c,1,1)})};
+const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x*S,y*S,w*S,h*S)};
+
+/* ---------- Nhân vật ---------- */
+const player=(dir,f)=>outl(mk(10,14,r=>{
+ const H='#2b1b17',K='#f4c9a0',T='#f7f7f7',Sh='#cfd8dc',Rd='#d32f2f',P='#2d5aa5',E='#1b1b1b';
+ r(3,0,4,1,H);r(2,1,6,1,H);
+ if(dir=='down'){r(2,2,6,1,H);r(2,3,6,1,K);r(3,3,1,1,E);r(6,3,1,1,E);r(3,4,4,1,K)}
+ else if(dir=='up'){r(2,2,6,2,H);r(3,4,4,1,H)}
+ else{const L=dir=='left';r(2,2,6,1,H);r(L?2:5,3,3,1,K);r(L?5:2,3,3,1,H);r(L?3:6,3,1,1,E);r(L?3:5,4,2,1,K);r(L?5:3,4,2,1,H)}
+ r(3,5,4,1,Rd);
+ if(dir=='down'||dir=='up'){r(2,6,6,4,T);r(7,6,1,4,Sh);if(dir=='down'){r(4,6,2,2,Rd);r(4,8,1,1,Rd)}
+  const yl=f==1?7:6,yr=f==2?7:6;[[1,yl],[8,yr]].forEach(([x,y])=>{r(x,y,1,2,T);r(x,y+2,1,1,K)})}
+ else{const L=dir=='left';r(3,6,4,4,T);r(6,6,1,4,Sh);r(L?3:6,6,1,2,Rd);const ax=L?4:5,ay=6+(f==1?1:0);r(ax,ay,1,3,Sh);r(ax,ay+3,1,1,K)}
+ r(3,10,4,1,P);
+ const legs=(dir=='down'||dir=='up'?[[[3,3],[5,3]],[[3,2],[5,3]],[[3,3],[5,2]]]:[[[3,3],[5,3]],[[2,3],[6,2]],[[2,2],[6,3]]])[f];
+ legs.forEach(([x,l])=>{r(x,10,2,l,P);r(x,10+l,2,1,'#3e2723')});
+}),'#1b1b1b');
+const PL={};['down','up','left','right'].forEach(d=>{for(let f=0;f<3;f++)PL[d+f]=player(d,f)});
+
+/* ---------- Cây ---------- */
+const KINDS=[['#3f9e4a','#2f7d3a','#66c46e'],['#2e8a4f','#206b3b','#52b377'],['#8cc63f','#6aa32c','#b8e35c'],['#e0463a','#b8322a','#ff8268']];
+const tree=k=>{const[b,d,l]=KINDS[k];return outl(mk(17,21,r=>{
+ r(7,13,3,8,'#6d4c2f');r(9,13,1,8,'#533720');el(r,9,9,8,7,d);el(r,8,8,8,7,b);el(r,5,5,3,2,l);
+ for(let n=0;n<34;n++){const x=ri(1,16),y=ri(2,15);if(((x-8)/8)**2+((y-8)/7)**2<.85)r(x,y,1,1,rnd()<.5?l:d)}
+}),'#25402a')};
+
+/* ---------- Công trình ---------- */
+const B={};
+B.lang=()=>mk(74,48,r=>{const L='#e3e6e9',RF='#848b92';
+ r(13,0,48,8,RF);r(13,0,48,1,'#aab0b6');r(13,7,48,1,'#5f666d');r(5,8,64,8,RF);r(5,8,64,1,'#aab0b6');r(5,15,64,1,'#5f666d');r(7,16,60,5,'#c3c7cc');
+ [...'XXXXXXX XX XXXXXXX'].forEach((c,i)=>{if(c=='X'){const x=10+i*3;r(x,17,2,1,'#c62828');r(x,19,2,1,'#c62828');r(x,18,1+i%2,1,'#c62828')}});
+ r(7,21,60,17,'#6b727a');for(let i=0;i<10;i++)if(i!=4&&i!=5){r(8+6*i,21,2,17,L);r(10+6*i,21,1,17,'#9aa0a7')}
+ r(31,24,12,14,'#2b3036');r(30,23,14,1,L);r(30,23,1,15,L);r(43,23,1,15,L);
+ [[36,26],[35,27],[36,27],[37,27],[36,28]].forEach(([x,y])=>r(x,y,1,1,'#f2c94c'));
+ [[4,38],[2,41],[0,44]].forEach(([x,y])=>{r(x,y,74-2*x,3,'#d7dade');r(x,y,74-2*x,1,L);r(x,y+2,74-2*x,1,'#a9afb5')});
+ r(0,47,74,1,'#7c8289');r(33,38,8,10,'#b71c1c');
+ [27,43].forEach(x=>{r(x,29,4,1,'#f5f5f5');r(x+1,30,2,2,'#f4c9a0');r(x,32,4,4,'#f5f5f5');r(x,34,4,1,'#3a3a3a');r(x+4,31,1,6,'#444');r(x,36,4,2,'#22334f')})});
+B.phu=()=>mk(66,30,r=>{const T='#fcfcf4',G='#8fc4e8';
+ for(let y=0;y<8;y++){const d=Math.round(y*10/7);r(12-d,y,42+2*d,1,y==2||y==5?'#46616e':'#5a7683')}r(12,0,42,1,'#7a96a3');
+ [18,40].forEach(x=>{r(x+1,2,6,1,T);r(x,3,8,5,T);r(x+2,4,4,3,G);r(x+4,4,1,3,T)});
+ r(0,8,66,2,T);r(0,10,66,16,'#f3d05c');r(0,10,66,1,'#d9b13f');
+ [5,15,45,55].forEach(x=>[11,19].forEach(y=>{r(x-1,y,1,6,'#2f7d57');r(x+6,y,1,6,'#2f7d57');r(x,y,6,6,T);r(x+1,y+1,4,4,G);r(x+1,y+3,4,1,T)}));
+ r(23,17,20,2,T);r(30,11,6,6,T);r(31,12,4,4,G);[24,29,35,40].forEach(x=>r(x,19,2,7,T));r(31,20,4,6,'#3b3b3b');r(0,26,66,4,'#cfcbbf');r(19,27,28,3,'#e3dfd2')});
+B.nhasan=()=>mk(54,30,r=>{
+ for(let y=0;y<10;y++){const a=Math.round(14-y*1.4),b=Math.round(39+y*1.4);r(a,y,b-a+1,1,y%3==2?'#7c3722':'#a24c2e');r(a,y,1,1,'#c06a42')}
+ r(14,0,26,1,'#c06a42');r(1,9,52,1,'#7c3722');r(5,10,44,8,'#d1a869');for(let x=5;x<49;x+=4)r(x,10,1,8,'#a97c45');
+ [9,23,37].forEach(x=>{r(x,12,7,4,'#4a2f17');r(x-2,12,2,4,'#a97c45');r(x+7,12,2,4,'#a97c45')});r(19,10,2,3,'#d32f2f');
+ r(3,18,48,1,'#7b5230');r(3,19,48,1,'#5a3b20');r(5,20,44,7,'#46603a');
+ [5,16,27,38,47].forEach(x=>{r(x,20,2,8,'#7b5230');r(x,20,1,8,'#966a3d')});r(3,28,48,1,'#3f6b34');r(50,20,4,8,'#a97c45');[21,23,25].forEach(y=>r(50,y,4,1,'#d1a869'))});
+B.bt=()=>mk(60,38,r=>{
+ for(let y=2;y<22;y++){const t=(y-2)/19,a=Math.round(12*t),b=Math.round(59-12*t);r(a,y,b-a+1,1,'#f7f8fa');r(a,y,1,1,'#b4bdc6');r(b,y,1,1,'#b4bdc6');r(b-1,y,1,1,'#dde2e7')}
+ [.12,.25,.38,.5,.62,.75,.88].forEach(u=>{for(let y=3;y<22;y++){const t=(y-2)/19,a=12*t,b=59-12*t;r(Math.round(a+u*(b-a)),y,1,1,'#dde2e7')}});
+ r(0,2,60,1,'#b4bdc6');for(let x=0;x<60;x+=6)r(x+1,1,4,1,'#f7f8fa');
+ r(27,6,6,11,'#d32f2f');[[30,9],[28,10],[29,10],[30,10],[31,10],[32,10],[29,11],[30,11],[31,11],[29,12],[31,12]].forEach(([x,y])=>r(x,y,1,1,'#ffe14d'));
+ r(6,22,48,14,'#f7f8fa');r(6,22,48,1,'#b4bdc6');[9,17,38,46].forEach(x=>[25,31].forEach(y=>{r(x,y,5,4,'#4f8fcc');r(x,y,5,1,'#8fc3ec')}));
+ r(22,24,16,2,'#b4bdc6');r(25,26,10,10,'#243447');r(30,26,1,10,'#4f6b8a');r(4,36,52,2,'#cfd6dc')});
+B.chua=()=>mk(54,34,r=>{const T='#8a4f2d',TD='#5a321d',TL='#b0703d';
+ r(0,14,54,20,'#b9b2a0');r(1,15,52,18,'#8f8a7a');r(2,16,50,16,'#3f9bd8');
+ for(let i=0;i<26;i++)r(4+(i*7)%40,17+(i*5)%13,3+i%3,1,'#7cc4f0');
+ [[9,26],[44,21],[13,20],[41,28],[6,21]].forEach(([x,y])=>{el(r,x,y,3,2,'#3fa34d');r(x-1,y-1,1,1,'#ff8fb1')});
+ r(24,19,6,12,'#a8a8a8');r(24,19,1,12,'#c9c9c9');r(29,19,1,12,'#7d7d7d');r(21,30,12,1,'#7cc4f0');
+ r(17,17,20,3,'#7a4a2d');r(17,17,20,1,'#a06236');r(19,12,17,5,'#3a2418');[19,24,29,34].forEach(x=>r(x,12,2,5,'#b3392b'));
+ [[15,38],[13,40],[12,41],[12,41]].forEach(([a,b],i)=>r(a,8+i,b-a+1,1,T));r(12,11,30,1,TD);r(15,8,24,1,TL);
+ [[20,33],[18,35],[17,36],[17,36]].forEach(([a,b],i)=>r(a,4+i,b-a+1,1,T));r(17,7,20,1,TD);r(20,4,14,1,TL);
+ [[11,9],[10,8],[42,9],[43,8],[16,5],[15,4],[37,5],[38,4]].forEach(([x,y])=>r(x,y,1,1,TD));r(26,0,2,4,'#f2c94c')});
+
+/* ---------- Điểm tham quan ---------- */
+const STOPS=[
+{n:'Quảng trường Ba Đình',rc:[100,140,200,172],solid:0,lb:1,
+ info:'Quảng trường Ba Đình là nơi ngày 2/9/1945, Chủ tịch Hồ Chí Minh đọc Tuyên ngôn Độc lập, khai sinh nước Việt Nam Dân chủ Cộng hòa.<br><br>Quảng trường nằm ngay phía trước Lăng Chủ tịch Hồ Chí Minh và là nơi diễn ra nhiều nghi lễ trang trọng của đất nước.',
+ q:'Ngày 2/9/1945 tại Quảng trường Ba Đình, Bác Hồ đã đọc văn kiện lịch sử nào?',o:['Tuyên ngôn Độc lập','Lời kêu gọi toàn quốc kháng chiến','Di chúc'],
+ ex:'Bản Tuyên ngôn Độc lập được đọc ngày 2/9/1945, mở ra kỷ nguyên độc lập, tự do.'},
+{n:'Lăng Chủ tịch Hồ Chí Minh',b:'lang',pos:[113,62],solid:1,lb:0,
+ info:'Lăng Chủ tịch Hồ Chí Minh khởi công ngày 2/9/1973 và khánh thành ngày 29/8/1975, là nơi lưu giữ thi hài Người.<br><br>Công trình mang dáng vẻ trang nghiêm, gợi hình ảnh hoa sen. Đội Quân nhân danh dự thay phiên túc trực canh gác.<br><br>Khi vào viếng, mọi người cần trang phục chỉnh tề, bỏ mũ nón, giữ trật tự và thái độ trang nghiêm.',
+ q:'Lăng Chủ tịch Hồ Chí Minh được khánh thành vào năm nào?',o:['1975','1969','1990'],
+ ex:'Lăng khánh thành ngày 29/8/1975, sáu năm sau khi Bác qua đời (2/9/1969).'},
+{n:'Phủ Chủ tịch',b:'phu',pos:[20,22],solid:1,lb:0,
+ info:'Phủ Chủ tịch được xây dựng trong giai đoạn 1900–1906, vốn là dinh của Toàn quyền Đông Dương thời Pháp thuộc.<br><br>Dù là một công trình bề thế, Bác Hồ không chọn ở đây mà sống giản dị trong khu vườn bên cạnh.',
+ q:'Trong khu Phủ Chủ tịch, Bác Hồ đã chọn nơi ở và làm việc là đâu?',o:['Ngôi nhà sàn bằng gỗ giản dị','Tòa nhà Phủ Toàn quyền cũ','Một biệt thự ba tầng'],
+ ex:'Bác chọn ngôi nhà sàn gỗ nhỏ bên ao cá, thể hiện lối sống giản dị, gần gũi thiên nhiên.'},
+{n:'Nhà sàn Bác Hồ',b:'nhasan',pos:[20,76],solid:1,lb:0,
+ info:'Ngôi nhà sàn bằng gỗ hai tầng, mái ngói, được dựng theo kiểu nhà sàn của đồng bào các dân tộc miền núi.<br><br>Bác Hồ sống và làm việc tại đây từ năm 1958 cho đến khi qua đời năm 1969. Đồ dùng trong nhà rất đơn sơ.',
+ q:'Bác Hồ sống và làm việc tại nhà sàn trong khoảng thời gian nào?',o:['1958 – 1969','1945 – 1954','1975 – 1990'],
+ ex:'Bác ở nhà sàn từ năm 1958 đến năm 1969, những năm cuối đời.'},
+{n:'Ao cá Bác Hồ',rc:[20,130,80,160],solid:1,inset:6,lb:1,
+ info:'Bên cạnh nhà sàn là ao cá nhỏ. Những lúc nghỉ ngơi sau giờ làm việc, Bác thường ra đây cho cá ăn.<br><br>Chỉ cần Bác vỗ tay, đàn cá lại nổi lên đớp mồi. Câu chuyện cho thấy tình yêu thiên nhiên và cuộc sống gần gũi của Người.',
+ q:'Khi nghỉ giải lao bên ao cá, Bác Hồ thường làm gì?',o:['Vỗ tay gọi cá nổi lên và cho cá ăn','Ngồi câu cá','Thả đèn hoa đăng'],
+ ex:'Bác vỗ tay, đàn cá nổi lên đớp mồi – một hình ảnh quen thuộc ở nơi đây.'},
+{n:'Chùa Một Cột',b:'chua',pos:[226,132],solid:1,lb:0,
+ info:'Chùa Một Cột (chùa Diên Hựu) được xây dựng năm 1049 dưới thời vua Lý Thái Tông.<br><br>Ngôi chùa dựng trên một cột đá giữa hồ, có dáng như bông sen nở trên mặt nước và là một biểu tượng của Hà Nội.',
+ q:'Kiến trúc Chùa Một Cột mô phỏng hình ảnh nào?',o:['Bông sen nở trên mặt nước','Con rồng cuộn','Cây đa cổ thụ'],
+ ex:'Chùa có dáng một đóa sen vươn lên từ mặt hồ.'},
+{n:'Bảo tàng Hồ Chí Minh',b:'bt',pos:[220,56],solid:1,lb:0,
+ info:'Bảo tàng Hồ Chí Minh được khánh thành ngày 19/5/1990, nhân dịp kỷ niệm 100 năm ngày sinh của Người.<br><br>Nơi đây trưng bày hiện vật, tư liệu về cuộc đời, sự nghiệp của Bác Hồ và lịch sử dân tộc. Bác sinh ngày 19/5/1890 tại Nam Đàn, Nghệ An.',
+ q:'Chủ tịch Hồ Chí Minh sinh vào ngày tháng năm nào?',o:['19/5/1890','2/9/1890','19/8/1890'],
+ ex:'Bác sinh ngày 19/5/1890, và Bảo tàng được khánh thành đúng dịp 100 năm ngày sinh.'}];
+const Q2=[
+{q:'Quảng trường Ba Đình nằm ngay phía trước công trình nào?',o:['Lăng Chủ tịch Hồ Chí Minh','Văn Miếu – Quốc Tử Giám','Hồ Hoàn Kiếm'],ex:'Quảng trường nằm ngay trước Lăng Chủ tịch Hồ Chí Minh.'},
+{q:'Lăng Chủ tịch Hồ Chí Minh được khởi công vào ngày nào?',o:['2/9/1973','2/9/1969','29/8/1975'],ex:'Lăng khởi công ngày 2/9/1973.'},
+{q:'Phủ Chủ tịch được xây dựng trong giai đoạn nào?',o:['1900 – 1906','1958 – 1969','1975 – 1990'],ex:'Phủ xây trong giai đoạn 1900–1906.'},
+{q:'Ngôi nhà sàn được dựng theo kiểu nhà của đồng bào nào?',o:['Các dân tộc miền núi','Cư dân ven biển','Người dân đồng bằng sông Cửu Long'],ex:'Nhà sàn theo kiểu nhà của đồng bào các dân tộc miền núi.'},
+{q:'Ao cá nằm ngay bên cạnh công trình nào?',o:['Nhà sàn Bác Hồ','Chùa Một Cột','Bảo tàng Hồ Chí Minh'],ex:'Ao cá nằm cạnh ngôi nhà sàn của Bác.'},
+{q:'Chùa Một Cột được xây dựng dưới thời vua nào?',o:['Lý Thái Tông','Trần Nhân Tông','Lê Thánh Tông'],ex:'Chùa xây năm 1049 dưới thời vua Lý Thái Tông.'},
+{q:'Bảo tàng Hồ Chí Minh được khánh thành nhân dịp nào?',o:['Kỷ niệm 100 năm ngày sinh của Bác','Kỷ niệm Quốc khánh 2/9','Ngày giải phóng miền Nam'],ex:'Bảo tàng khánh thành 19/5/1990, đúng dịp 100 năm ngày sinh của Bác.'}];
+STOPS.forEach((s,i)=>{s.qs=[{q:s.q,o:s.o,ex:s.ex},Q2[i]]});
+const MAX=POINTS*STOPS.length*2;
+STOPS.forEach(s=>{if(s.b){s.img=B[s.b]();const[x,y]=s.pos;s.rc=[x,y,x+s.img.width,y+s.img.height]}s.sc=s.rc.map(v=>v*S)});
+
+/* ---------- Dựng thế giới ---------- */
+const ROADS=[[146,112,9,100],[49,112,209,9],[49,37,9,114],[248,75,9,74]];
+const FLAGS=[[106,142],[192,142]];
+const ov=(a,b,p)=>a[0]<b[2]+p&&a[2]>b[0]-p&&a[1]<b[3]+p&&a[3]>b[1]-p;
+const avoid=STOPS.map(s=>s.rc).concat(ROADS.map(([x,y,w,h])=>[x,y,x+w,y+h]),FLAGS.map(([x,y])=>[x-3,y-36,x+8,y+2]));
+const bg=mk(LW,LH,(r,x)=>{
+ r(0,0,LW,LH,'#6bbf59');
+ for(let i=0;i<5200;i++)r(ri(0,LW),ri(0,LH),1,1,rnd()<.6?'#5aae4a':'#7fd069');
+ for(let i=0;i<260;i++){const a=ri(2,LW-2),b=ri(2,LH-2);r(a,b,1,1,'#5aae4a');r(a-1,b-1,1,1,'#5aae4a');r(a+1,b-1,1,1,'#5aae4a')}
+ for(let i=0;i<150;i++){const a=ri(2,LW-2),b=ri(2,LH-2);r(a,b,1,1,['#fff','#ffd54f','#ff8fb1','#ffab91'][ri(0,4)]);r(a,b+1,1,1,'#4f9b41')}
+ ROADS.forEach(([a,b,w,h])=>r(a-1,b-1,w+2,h+2,'#c4ad76'));
+ ROADS.forEach(([a,b,w,h])=>{r(a,b,w,h,'#e9d9ab');for(let i=0;i<w*h*.14;i++)r(ri(a,a+w),ri(b,b+h),1,1,rnd()<.6?'#d8c691':'#f3e8c3')});
+ const[q1,q2,q3,q4]=STOPS[0].rc;r(q1-1,q2-1,q3-q1+2,q4-q2+2,'#b8b09a');r(q1,q2,q3-q1,q4-q2,'#ddd6c2');
+ for(let a=q1;a<q3;a+=8)r(a,q2,1,q4-q2,'#cdc5b0');for(let b=q2;b<q4;b+=8)r(q1,b,q3-q1,1,'#cdc5b0');
+ r(146,q2,9,q4-q2,'#ece4cb');
+ [104,116,128,162,174,186].forEach(a=>[146,158].forEach(b=>{r(a,b,10,8,'#4a8f3d');r(a+1,b+1,8,6,'#69b957');r(a+3,b+3,1,1,'#7fd069');r(a+6,b+4,1,1,'#7fd069')}));
+ el(r,50,145,31,16,'#8f8a7e');el(r,50,145,30,15,'#bdb7a6');el(r,50,145,28,13,'#3f9bd8');
+ for(let i=0;i<50;i++){const a=ri(26,74),b=ri(133,157);if(((a-50)/25)**2+((b-145)/11)**2<1)r(a,b,ri(3,6),1,'#7cc4f0')}
+ [[38,140],[62,148],[46,152],[70,138],[30,150]].forEach(([a,b])=>{el(r,a,b,3,2,'#3fa34d');r(a-1,b-1,1,1,'#ff8fb1')});
+ STOPS.forEach(s=>{if(s.b&&s.b!='chua'){const[a,,c,d]=s.rc;r(a+1,d-2,c-a+2,4,'#4f9b41')}});
+ for(let n=0,t=0;n<40&&t<600;t++){const a=ri(6,LW-6),b=ri(20,LH-14);if(avoid.some(v=>ov([a-5,b-6,a+5,b+1],v,2)))continue;
+  el(r,a,b-1,4,2,'#2a7a36');el(r,a,b-2,4,2,'#3d9a46');r(a-2,b-4,2,1,'#66c46e');n++}
+});
+const props=[],solids=[];
+STOPS.forEach(s=>{if(s.img){const[a,b,,d]=s.rc;props.push({base:d*S,d:()=>g.drawImage(s.img,a*S,b*S,s.img.width*S,s.img.height*S)})}
+ if(s.solid){const i=s.inset||0,c=s.sc;solids.push([c[0]+i,c[1]+i,c[2]-i,c[3]-i])}});
+const STAR=['...Y...','..YYY..','YYYYYYY','.YYYYY.','..YYY..','.YY.YY.','.Y...Y.'];
+FLAGS.forEach(([x,y])=>{props.push({base:y*S,d:t=>{
+ R(x-1,y-36,3,3,'#f2c94c');R(x,y-33,1,33,'#c8c8c8');R(x+1,y-33,1,33,'#8d8d8d');R(x-1,y-3,4,3,'#8a8a8a');
+ const o=c=>Math.round(1.2*Math.sin(c*.55+t*6));
+ for(let c=0;c<18;c++){R(x+2+c,y-32+o(c),1,11,'#da251d');R(x+2+c,y-21+o(c),1,1,'#b71c15')}
+ STAR.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch=='Y')R(x+7+i,y-30+j+o(5+i),1,1,'#ffe600')}))}});
+ solids.push([(x-1)*S,(y-3)*S,(x+3)*S,y*S])});
+const trees=[];
+for(let t=0;trees.length<44&&t<5000;t++){const x=ri(10,291),y=ri(38,198);
+ if(avoid.some(v=>ov([x-9,y-21,x+10,y+2],v,4)))continue;
+ if(trees.some(q=>(x-q[0])**2+(y-q[1])**2<400))continue;trees.push([x,y])}
+trees.forEach(([x,y])=>{const im=tree(rnd()<.12?3:ri(0,3));
+ props.push({base:y*S,d:()=>g.drawImage(im,(x-9)*S,(y-21)*S,im.width*S,im.height*S)});solids.push([(x-3)*S,(y-3)*S,(x+3)*S,(y+1)*S])});
+props.sort((a,b)=>a.base-b.base);
+STOPS.forEach(s=>{const[a,b,c,d]=s.rc,w=c-a,h=d-b;s.ic=mk(w*2,h*2,(r,x)=>{x.imageSmoothingEnabled=false;x.drawImage(s.img||bg,s.img?0:a,s.img?0:b,w,h,0,0,w*2,h*2)})});
+const sparkles=[];for(let i=0;i<6;i++)sparkles.push([ri(228,278),ri(148,164)],[ri(28,72),ri(136,154)]);
+
+/* ---------- Trạng thái & điều khiển ---------- */
+const START=[450,582],HW=9,FH=8,ZONE=36,SPD=120;
+let px,py,face,moving,idx,score,busy,done,msg='',msgT=0,tick=0;
+const keys=new Set();
+const reset=()=>{px=START[0];py=START[1];face='up';moving=false;idx=0;STOPS.forEach(s=>s.done=false);score=0;busy=false;done=false;keys.clear()};
+const hit=(x,y)=>solids.some(s=>x-HW<s[2]&&x+HW>s[0]&&y-FH<s[3]&&y>s[1]);
+const inZone=s=>px>=s.sc[0]-ZONE&&px<=s.sc[2]+ZONE&&py>=s.sc[1]-ZONE&&py<=s.sc[3]+ZONE;
+const MAPK={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',arrowdown:'down',s:'down'};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(MAPK[k]){keys.add(MAPK[k]);e.preventDefault()}
+ else if(k==' '||k=='enter'){e.preventDefault();if(!e.repeat)act()}else if(k=='r'&&!busy)reset()});
+addEventListener('keyup',e=>{const k=MAPK[e.key.toLowerCase()];if(k)keys.delete(k)});
+document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();keys.add(k)});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys.delete(k)))});
+document.getElementById('act').addEventListener('pointerdown',e=>{e.preventDefault();act()});
+const say=t=>{msg=t;msgT=performance.now()+2500};
+const near=()=>STOPS.find(inZone);
+function act(){if(busy||done)return;const s=near();if(s)show(s);else say('Hãy đến gần một điểm tham quan rồi nhấn SPACE')}
+
+/* ---------- Hộp thoại ---------- */
+const M=document.getElementById('m'),BX=document.getElementById('b');
+function open(){M.style.display='flex';busy=true;keys.clear()}
+function close(){M.style.display='none';busy=false;keys.clear()}
+function show(s){open();
+ BX.innerHTML='<h2></h2><div style="text-align:center"></div><div>'+s.info+'</div>'+(s.done?'<p style="color:#2e7d32;text-align:center"><b>✓ Bạn đã hoàn thành điểm này.</b></p><button class="r">Đóng</button>':'<button class="r">Trả lời 2 câu hỏi</button>');
+ BX.querySelector('h2').textContent=s.n.toUpperCase();BX.children[1].appendChild(s.ic);
+ BX.querySelector('.r').onclick=()=>s.done?close():quiz(s,0)}
+function quiz(s,qi){const Q=s.qs[qi];
+ BX.innerHTML='<h2>CÂU HỎI '+(qi+1)+'/2</h2><b></b><div id="opts"></div><div id="res"></div>';
+ BX.querySelector('b').textContent=Q.q;
+ const opts=Q.o.map((t,i)=>[t,i]).sort(()=>rnd()-.5),box=BX.querySelector('#opts');
+ opts.forEach(([t,i])=>{const b=document.createElement('button');b.className='o';b.textContent=t;
+  b.onclick=()=>{box.querySelectorAll('button').forEach(x=>{x.disabled=true});
+   [...box.children].forEach((x,j)=>{if(opts[j][1]==0)x.style.background='#c8e6c9'});
+   const ok=i==0;if(ok)score+=POINTS;
+   BX.querySelector('#res').innerHTML='<p style="color:'+(ok?'#2e7d32':'#c62828')+';font-size:15px;text-align:left"><b>'+(ok?'Chính xác! +'+POINTS+' điểm.':'Chưa đúng. Đáp án: '+Q.o[0])+'</b><br>'+Q.ex+'</p><button class="r">'+(qi?'Hoàn thành điểm tham quan':'Câu hỏi tiếp theo')+'</button>';
+   BX.querySelector('.r').onclick=()=>{if(!qi)return quiz(s,1);close();s.done=true;if(STOPS.every(x=>x.done)){done=true;setTimeout(result,250)}}};
+  box.appendChild(b)})}
+function result(){open();
+ const rank=score>=MAX-POINTS?'Hướng dẫn viên xuất sắc':score>=MAX*.6?'Du khách chăm chỉ':'Hãy tham quan lại để hiểu thêm nhé';
+ BX.innerHTML='<h2>HOÀN THÀNH HÀNH TRÌNH!</h2><p style="color:#222;font-size:16px">Bạn đã đi hết '+STOPS.length+' điểm tham quan.<br><b>Điểm: '+score+'/'+MAX+'</b><br>Danh hiệu: <b>'+rank+'</b></p><button class="r">Chơi lại</button>';
+ BX.querySelector('.r').onclick=()=>{close();reset()}}
+
+/* ---------- Vẽ ---------- */
+function pill(t,x,y,bgc,fg,ol){g.font='bold 12px Arial';g.textAlign='center';g.textBaseline='middle';const w=g.measureText(t).width+16;
+ g.fillStyle=bgc;g.fillRect(x-w/2,y-11,w,22);g.strokeStyle=ol;g.lineWidth=2;g.strokeRect(x-w/2,y-11,w,22);g.fillStyle=fg;g.fillText(t,x,y+1)}
+function water(t){
+ sparkles.forEach(([a,b],i)=>{if((Math.floor(t*2.5)+i)%5==0){g.fillStyle='#fff';g.fillRect(a*S,b*S,S,S);g.fillStyle='#d8f0ff';
+  g.fillRect(a*S-S,b*S,S,S);g.fillRect(a*S+S,b*S,S,S);g.fillRect(a*S,b*S-S,S,S);g.fillRect(a*S,b*S+S,S,S)}});
+ [[52,19,.7],[40,14,-.9],[26,9,1.2]].forEach(([rx,ry,sp],i)=>{const a=t*sp+i*2.1,fx0=150+rx*Math.cos(a),hd=Math.sin(a)*sp<0?1:-1;
+  const fx=Math.floor(fx0/S)*S,fy=Math.floor((435+ry*Math.sin(a))/S)*S;
+  g.fillStyle=i==2?'#fff':'#ff8f3a';g.fillRect(fx-6,fy-S,12,2*S);
+  g.fillStyle='#ffb06a';g.fillRect(hd>0?fx-10:fx+6,fy-S,4,2*S);g.fillStyle='#1b1b1b';g.fillRect(hd>0?fx+3:fx-5,fy-S,2,S)})}
+function draw(t){
+ g.drawImage(bg,0,0,W,H);water(t);
+ const walk=moving?[1,0,2,0][(tick>>2)%4]:0,x=Math.round(px),y=Math.round(py);
+ props.forEach(p=>{if(p.base<=y)p.d(t)});
+ g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(x,y-1,14,4,0,0,7);g.fill();
+ g.drawImage(PL[face+walk],x-18,y+3-48,36,48);
+ props.forEach(p=>{if(p.base>y)p.d(t)});
+ const nr=!busy&&near();STOPS.forEach((s,i)=>{const[a,b,c,d]=s.sc,cx=(a+c)/2,ly=s.lb?d+14:Math.max(HUD+14,b-14);
+  if(s.done)pill('✓ '+s.n,cx,ly,'#2e7d32','#fff','#a5d6a7');
+  else if(s===nr)pill(s.n,cx,ly,'#ffca28','#3e2723','#b71c1c');
+  else pill(s.n,cx,ly,'#37474f','#eceff1','#90a4ae')});
+ if(nr){const s=nr,cx=(s.sc[0]+s.sc[2])/2,top=Math.max(HUD+4,(s.lb?s.sc[1]-24:Math.max(HUD+14,s.sc[1]-14)-26))+Math.round(4*Math.sin(t*6));
+  g.fillStyle='#ffca28';g.strokeStyle='#b71c1c';g.lineWidth=2;g.beginPath();g.moveTo(cx-10,top);g.lineTo(cx+10,top);g.lineTo(cx,top+14);g.closePath();g.fill();g.stroke();
+  if(!busy&&inZone(s))pill('Nhấn SPACE / nút THAM QUAN để vào',x,Math.max(HUD+14,y-58),'#fffde7','#b71c1c','#b71c1c')}
+ g.font='bold 10px Arial';g.fillStyle='#8d6e63';g.textAlign='center';g.fillText('XUẤT PHÁT',450,594);
+ g.fillStyle='#8e1b1b';g.fillRect(0,0,W,HUD);g.fillStyle='#f2c94c';g.fillRect(0,HUD-3,W,3);
+ g.font='bold 15px Arial';g.textBaseline='middle';g.textAlign='left';g.fillStyle='#fff';g.fillText('★ Điểm: '+score+'/'+MAX,14,HUD/2-1);
+ g.textAlign='center';g.fillStyle='#ffeb3b';g.fillText(done?'Hoàn thành hành trình!':'Tham quan tự do – chọn điểm bất kỳ',W/2,HUD/2-1);
+ g.textAlign='right';g.fillStyle='#fff';g.fillText(STOPS.filter(s=>s.done).length+'/'+STOPS.length+' điểm',W-14,HUD/2-1);
+ g.fillStyle='#263238';g.fillRect(0,H-BOT,W,BOT);g.fillStyle='#f2c94c';g.fillRect(0,H-BOT,W,3);
+ g.font='14px Arial';g.textAlign='center';g.fillStyle='#fff';
+ g.fillText(done?'Bạn đã hoàn thành! Nhấn R để chơi lại.':performance.now()<msgT?msg:'Đi tới điểm bất kỳ (không cần theo thứ tự), rồi bấm SPACE / THAM QUAN',W/2,H-BOT/2+1)}
+
+/* ---------- Vòng lặp ---------- */
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;tick++;moving=false;
+ if(!busy&&!done){let dx=(keys.has('right')?1:0)-(keys.has('left')?1:0),dy=(keys.has('down')?1:0)-(keys.has('up')?1:0);
+  if(dx||dy){if(dx&&dy){dx*=.7071;dy*=.7071}face=dx?(dx<0?'left':'right'):(dy<0?'up':'down');moving=true;
+   const nx=Math.min(Math.max(px+dx*SPD*dt,HW),W-HW);if(!hit(nx,py))px=nx;
+   const ny=Math.min(Math.max(py+dy*SPD*dt,HUD+24),H-BOT-1);if(!hit(px,ny))py=ny}}
+ draw(now/1000);requestAnimationFrame(loop)}
+reset();requestAnimationFrame(loop);
+</script></body></html>
